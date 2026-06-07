@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="description"
+      content="AI 챗봇 — Monolith Mono 디자인 시스템 기반의 미니멀 대화 인터페이스"
+    />
+
+    <!-- Open Graph Meta Tags -->
+    <meta property="og:title" content="MonoChat" />
+    <meta
+      property="og:description"
+      content="MonoChat을 통해 오직 대화에만 집중해보세요."
+    />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:url" content="https://monochat.example.com" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <title>MonoChat</title>
+    <link rel="icon" href="favicon.png" type="image/png" />
+
+    <!-- Google Fonts: Plus Jakarta Sans (headline) + Inter (body) + JetBrains Mono (code/labels) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="index.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <!-- ===== Sidebar ===== -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <h1>MonoChat</h1>
+          <button class="btn-new-chat" id="btnNewChat">
+            <svg viewBox="0 0 24 24">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            새 대화
+          </button>
+        </div>
+        <div class="session-list" id="sessionList">
+          <!-- 세션 목록이 JS로 렌더링됩니다 -->
+        </div>
+        <div class="sidebar-settings">
+          <div class="setting-group">
+            <label>Provider</label>
+            <div class="custom-select-wrapper" id="providerSelectWrapper">
+              <div class="custom-select-trigger" id="providerTrigger">
+                <span class="custom-select-label" id="providerLabel"
+                  >Google GenAI</span
+                >
+                <svg viewBox="0 0 24 24">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </div>
+              <ul class="custom-select-options" id="providerOptions">
+                <li
+                  class="custom-select-option selected"
+                  data-value="google-genai"
+                >
+                  Google GenAI
+                </li>
+                <li class="custom-select-option" data-value="groq">Groq</li>
+                <li class="custom-select-option" data-value="nim">
+                  NVIDIA NIM
+                </li>
+              </ul>
+            </div>
+            <input type="hidden" id="providerSelect" value="google-genai" />
+          </div>
+          <div class="setting-group">
+            <label>Model</label>
+            <div class="custom-select-wrapper" id="modelSelectWrapper">
+              <div class="custom-select-trigger" id="modelTrigger">
+                <span class="custom-select-label" id="modelLabel"></span>
+                <svg viewBox="0 0 24 24">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </div>
+              <ul class="custom-select-options" id="modelOptions">
+                <!-- provider에 따라 동적으로 변경됩니다 -->
+              </ul>
+            </div>
+            <input type="hidden" id="modelSelect" value="" />
+          </div>
+        </div>
+      </aside>
+
+      <!-- ===== Main Chat ===== -->
+      <main class="chat-main">
+        <!-- Chat Header -->
+        <header class="chat-header">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <button
+              class="sidebar-toggle"
+              id="sidebarToggle"
+              aria-label="사이드바 토글"
+            >
+              <svg viewBox="0 0 24 24">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+            <span class="chat-header-title" id="chatHeaderTitle">새 대화</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span class="chat-header-model" id="chatHeaderModel"></span>
+            <button
+              id="btnExport"
+              title="마크다운으로 내보내기"
+              style="
+                background: none;
+                border: none;
+                cursor: pointer;
+                color: var(--secondary);
+                padding: 4px;
+                display: flex;
+                align-items: center;
+              "
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Messages -->
+        <div class="messages-container" id="messagesContainer">
+          <div class="messages-inner" id="messagesInner">
+            <!-- Empty State -->
+            <div class="empty-state" id="emptyState">
+              <!-- 미니멀 선형 아이콘 적용 -->
+              <svg
+                class="empty-state-icon"
+                style="
+                  width: 56px;
+                  height: 56px;
+                  stroke: var(--outline);
+                  fill: none;
+                  stroke-width: 1.5;
+                  stroke-linecap: round;
+                  stroke-linejoin: round;
+                "
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z"
+                ></path>
+                <line x1="8" y1="10" x2="16" y2="10"></line>
+                <line x1="8" y1="14" x2="12" y2="14"></line>
+              </svg>
+              <h2>무엇을 도와드릴까요?</h2>
+              <p>
+                아래에 메시지를 입력하면 AI가 답변해 드립니다.<br />대화 내용은
+                브라우저에 자동으로 저장됩니다.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Input -->
+        <div class="input-area">
+          <form id="chatForm" class="input-wrapper" autocomplete="off">
+            <div class="input-field-wrapper">
+              <textarea
+                id="askInput"
+                name="ask"
+                placeholder="메시지를 입력하세요…"
+                rows="1"
+              ></textarea>
+            </div>
+            <button
+              type="submit"
+              class="btn-send"
+              id="btnSend"
+              aria-label="전송"
+            >
+              <svg viewBox="0 0 24 24">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </button>
+          </form>
+          <p class="input-hint">
+            Enter로 전송 · Shift+Enter로 줄바꿈 · 대화는 로컬에 자동 저장
+          </p>
+        </div>
+      </main>
+    </div>
+
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/lib/marked.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+
+    <script>
+      // ========================================
+      // Config: Provider → Models 매핑
+      // ========================================
+      const PROVIDER_MODELS = {
+        "google-genai": [
+          { value: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash Lite" },
+          { value: "gemma-4-26b-a4b-it", label: "Gemma 4 26B (MoE)" },
+          { value: "gemma-4-31b-it", label: "Gemma 4 31B (Dense)" },
+        ],
+        groq: [
+          { value: "openai/gpt-oss-20b", label: "GPT-OSS 20B (빠름)" },
+          { value: "openai/gpt-oss-120b", label: "GPT-OSS 120B (깊은 사고)" },
+          { value: "qwen/qwen3-32b", label: "Qwen3 32B (추론형)" },
+          {
+            value: "meta-llama/llama-4-scout-17b-16e-instruct",
+            label: "Llama 4 Scout 17B",
+          },
+        ],
+        nim: [
+          {
+            value: "deepseek-ai/deepseek-v4-flash",
+            label: "DeepSeek V4 Flash",
+          },
+          { value: "deepseek-ai/deepseek-v4-pro", label: "DeepSeek V4 Pro" },
+          { value: "google/gemma-4-31b-it", label: "Gemma 4 31B" },
+        ],
+      };
+
+      // ========================================
+      // DOM References
+      // ========================================
+      const DOM = {
+        form: document.getElementById("chatForm"),
+        askInput: document.getElementById("askInput"),
+        btnSend: document.getElementById("btnSend"),
+        messagesContainer: document.getElementById("messagesContainer"),
+        messagesInner: document.getElementById("messagesInner"),
+        emptyState: document.getElementById("emptyState"),
+        sessionList: document.getElementById("sessionList"),
+        chatHeaderTitle: document.getElementById("chatHeaderTitle"),
+        chatHeaderModel: document.getElementById("chatHeaderModel"),
+        btnNewChat: document.getElementById("btnNewChat"),
+        btnExport: document.getElementById("btnExport"),
+        sidebar: document.getElementById("sidebar"),
+        sidebarToggle: document.getElementById("sidebarToggle"),
+        // Hidden inputs
+        providerSelect: document.getElementById("providerSelect"),
+        modelSelect: document.getElementById("modelSelect"),
+      };
+
+      // ========================================
+      // State
+      // ========================================
+      const MAX_HISTORY_SEND = 20;
+      let sessions = {};
+      let activeSessionId = null;
+      let isLoading = false;
+      let isAutoScrollEnabled = true;
+
+      // ========================================
+      // LocalStorage Helpers
+      // ========================================
+      function loadSessions() {
+        try {
+          const raw = localStorage.getItem("chatSessions");
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") return parsed;
+          }
+        } catch (e) {
+          console.warn("로컬 스토리지 파싱 실패:", e);
+        }
+        return {};
+      }
+
+      function saveSessions() {
+        try {
+          localStorage.setItem("chatSessions", JSON.stringify(sessions));
+        } catch (e) {
+          console.warn("로컬 스토리지 저장 실패:", e);
+        }
+      }
+
+      function loadActiveSessionId() {
+        try {
+          return localStorage.getItem("activeSessionId") || null;
+        } catch {
+          return null;
+        }
+      }
+
+      function saveActiveSessionId(id) {
+        try {
+          localStorage.setItem("activeSessionId", id);
+        } catch {}
+      }
+
+      // ========================================
+      // Session Management
+      // ========================================
+      function generateId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function createNewSession() {
+        const id = generateId();
+        sessions[id] = { title: "새 대화", history: [] };
+        activeSessionId = id;
+        saveSessions();
+        saveActiveSessionId(id);
+        renderSessionList();
+        renderMessages();
+        DOM.askInput.focus();
+      }
+
+      function switchSession(id) {
+        if (!sessions[id]) return;
+        activeSessionId = id;
+        saveActiveSessionId(id);
+        renderSessionList();
+        renderMessages();
+        isAutoScrollEnabled = true;
+        scrollToBottom();
+      }
+
+      function deleteSession(id) {
+        delete sessions[id];
+        saveSessions();
+        if (activeSessionId === id) {
+          const keys = Object.keys(sessions);
+          if (keys.length > 0) {
+            switchSession(keys[keys.length - 1]);
+          } else {
+            createNewSession();
+          }
+        } else {
+          renderSessionList();
+        }
+      }
+
+      function exportSession() {
+        const session = sessions[activeSessionId];
+        if (!session || session.history.length === 0) return;
+
+        let mdContent = `# ${session.title}\n\n`;
+        for (const msg of session.history) {
+          if (msg.type === "ask") {
+            mdContent += `### 나\n${msg.content}\n\n`;
+          } else {
+            mdContent += `### AI\n${msg.content}\n\n`;
+          }
+        }
+
+        const blob = new Blob([mdContent], {
+          type: "text/markdown;charset=utf-8",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${session.title.replace(/[^a-z0-9]/gi, "_").toLowerCase() || "chat"}.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // ========================================
+      // Render: Session List (Sidebar)
+      // ========================================
+      function renderSessionList() {
+        const keys = Object.keys(sessions);
+        DOM.sessionList.innerHTML = "";
+        for (const id of keys.reverse()) {
+          const session = sessions[id];
+          const item = document.createElement("div");
+          item.className = `session-item${id === activeSessionId ? " active" : ""}`;
+          item.innerHTML = `
+            <span class="session-item-title">${escapeHTML(session.title)}</span>
+            <div class="session-item-actions">
+              <button class="session-item-action-btn edit" data-id="${id}" aria-label="이름 변경" title="이름 변경">
+                <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              </button>
+              <button class="session-item-action-btn delete" data-id="${id}" aria-label="대화 삭제" title="대화 삭제">
+                <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          `;
+          item.addEventListener("click", (e) => {
+            if (e.target.closest(".session-item-action-btn")) return;
+            switchSession(id);
+          });
+
+          const titleSpan = item.querySelector(".session-item-title");
+          const editBtn = item.querySelector(".session-item-action-btn.edit");
+          const deleteBtn = item.querySelector(
+            ".session-item-action-btn.delete",
+          );
+
+          editBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const currentTitle = session.title;
+
+            const overlay = document.createElement("div");
+            overlay.className = "rename-overlay";
+
+            const popover = document.createElement("div");
+            popover.className = "rename-popover";
+
+            popover.innerHTML = `
+              <h3>대화방 이름 변경</h3>
+              <input type="text" id="renameInput" value="${escapeHTML(currentTitle)}" autocomplete="off" />
+              <div class="rename-popover-actions">
+                <button class="rename-btn cancel" id="btnCancelRename">취소</button>
+                <button class="rename-btn save" id="btnSaveRename">저장</button>
+              </div>
+            `;
+
+            overlay.appendChild(popover);
+            document.body.appendChild(overlay);
+
+            const input = popover.querySelector("#renameInput");
+            const btnCancel = popover.querySelector("#btnCancelRename");
+            const btnSave = popover.querySelector("#btnSaveRename");
+
+            input.focus();
+            input.select();
+
+            const closePopover = () => {
+              if (document.body.contains(overlay)) {
+                document.body.removeChild(overlay);
+              }
+            };
+
+            const finishEdit = () => {
+              const newTitle = input.value.trim();
+              if (newTitle && newTitle !== currentTitle) {
+                session.title = newTitle;
+                saveSessions();
+                if (id === activeSessionId)
+                  DOM.chatHeaderTitle.textContent = newTitle;
+                renderSessionList();
+              }
+              closePopover();
+            };
+
+            btnSave.addEventListener("click", finishEdit);
+            btnCancel.addEventListener("click", closePopover);
+
+            input.addEventListener("keydown", (ev) => {
+              if (ev.key === "Enter") finishEdit();
+              if (ev.key === "Escape") closePopover();
+            });
+
+            overlay.addEventListener("click", (ev) => {
+              if (ev.target === overlay) closePopover();
+            });
+          });
+
+          deleteBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            deleteSession(id);
+          });
+          DOM.sessionList.appendChild(item);
+        }
+      }
+
+      // ========================================
+      // Render: Messages
+      // ========================================
+      function renderMarkdown(raw) {
+        const html = DOMPurify.sanitize(marked.parse(raw));
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, "text/html");
+
+        const pres = doc.querySelectorAll("pre");
+        pres.forEach((pre, index) => {
+          const wrapper = document.createElement("div");
+          wrapper.className = "code-block-wrapper";
+
+          const btn = document.createElement("button");
+          btn.className = "btn-copy-code";
+          btn.innerHTML = `<svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> Copy`;
+          btn.dataset.code = pre.textContent;
+
+          wrapper.appendChild(btn);
+          pre.parentNode.insertBefore(wrapper, pre);
+          wrapper.appendChild(pre);
+        });
+        return doc.body.innerHTML;
+      }
+
+      document.addEventListener("click", (e) => {
+        const copyBtn = e.target.closest(".btn-copy-code");
+        if (copyBtn) {
+          const code = copyBtn.dataset.code;
+          navigator.clipboard.writeText(code).then(() => {
+            const originalHTML = copyBtn.innerHTML;
+            copyBtn.classList.add("copied");
+            copyBtn.innerHTML = `<svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg> Copied!`;
+            setTimeout(() => {
+              copyBtn.classList.remove("copied");
+              copyBtn.innerHTML = originalHTML;
+            }, 2000);
+          });
+        }
+      });
+
+      function renderMessages() {
+        DOM.messagesInner.innerHTML = "";
+        const session = sessions[activeSessionId];
+        if (!session || session.history.length === 0) {
+          DOM.messagesInner.innerHTML = `
+            <div class="empty-state" id="emptyState">
+              <svg class="empty-state-icon" style="width:56px;height:56px;stroke:var(--outline);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;" viewBox="0 0 24 24">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z"></path>
+                <line x1="8" y1="10" x2="16" y2="10"></line>
+                <line x1="8" y1="14" x2="12" y2="14"></line>
+              </svg>
+              <h2>무엇을 도와드릴까요?</h2>
+              <p>아래에 메시지를 입력하면 AI가 답변해 드립니다.<br>대화 내용은 브라우저에 자동으로 저장됩니다.</p>
+            </div>
+          `;
+          DOM.chatHeaderTitle.textContent = "새 대화";
+          return;
+        }
+
+        DOM.chatHeaderTitle.textContent = session.title;
+
+        for (const msg of session.history) {
+          appendMessageToDOM(msg.type, msg.content, false);
+        }
+        scrollToBottom();
+      }
+
+      function appendMessageToDOM(type, content, animate = true) {
+        const emptyState = document.getElementById("emptyState");
+        if (emptyState) emptyState.remove();
+
+        const msgDiv = document.createElement("div");
+        msgDiv.className = `message ${type === "ask" ? "user" : "ai"}`;
+        if (!animate) msgDiv.style.animation = "none";
+
+        if (type === "ask") {
+          msgDiv.innerHTML = `
+            <div class="message-bubble">${escapeHTML(content)}</div>
+            <div class="message-avatar">나</div>
+          `;
+        } else {
+          msgDiv.innerHTML = `
+            <div class="message-avatar">AI</div>
+            <div class="message-bubble">${renderMarkdown(content)}</div>
+          `;
+        }
+        DOM.messagesInner.appendChild(msgDiv);
+        return msgDiv;
+      }
+
+      function showLoadingIndicator() {
+        const loadingDiv = document.createElement("div");
+        loadingDiv.className = "message ai loading";
+        loadingDiv.id = "loadingMessage";
+        loadingDiv.innerHTML = `
+          <div class="message-avatar">AI</div>
+          <div class="message-bubble">
+            <span class="typing-cursor"></span>
+          </div>
+        `;
+        DOM.messagesInner.appendChild(loadingDiv);
+        if (isAutoScrollEnabled) scrollToBottom();
+      }
+
+      function removeLoadingIndicator() {
+        const el = document.getElementById("loadingMessage");
+        if (el) el.remove();
+      }
+
+      function scrollToBottom() {
+        requestAnimationFrame(() => {
+          DOM.messagesContainer.scrollTop = DOM.messagesContainer.scrollHeight;
+        });
+      }
+
+      DOM.messagesContainer.addEventListener("scroll", () => {
+        const { scrollTop, scrollHeight, clientHeight } = DOM.messagesContainer;
+        if (scrollHeight - scrollTop - clientHeight > 50) {
+          isAutoScrollEnabled = false;
+        } else {
+          isAutoScrollEnabled = true;
+        }
+      });
+
+      function escapeHTML(str) {
+        const div = document.createElement("div");
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      // ========================================
+      // Custom Select Logic
+      // ========================================
+      function closeAllSelects() {
+        document
+          .querySelectorAll(".custom-select-wrapper")
+          .forEach((w) => w.classList.remove("open"));
+      }
+
+      function setupCustomSelect(
+        wrapperId,
+        triggerId,
+        labelId,
+        optionsId,
+        inputId,
+        onChange,
+      ) {
+        const wrapper = document.getElementById(wrapperId);
+        const trigger = document.getElementById(triggerId);
+        const label = document.getElementById(labelId);
+        const optionsList = document.getElementById(optionsId);
+        const hiddenInput = document.getElementById(inputId);
+
+        trigger.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const isOpen = wrapper.classList.contains("open");
+          closeAllSelects();
+          if (!isOpen) wrapper.classList.add("open");
+        });
+
+        optionsList.addEventListener("click", (e) => {
+          const option = e.target.closest(".custom-select-option");
+          if (!option) return;
+
+          e.stopPropagation();
+          const value = option.dataset.value;
+          const text = option.textContent;
+
+          optionsList
+            .querySelectorAll(".custom-select-option")
+            .forEach((el) => el.classList.remove("selected"));
+          option.classList.add("selected");
+          label.textContent = text;
+          hiddenInput.value = value;
+
+          wrapper.classList.remove("open");
+          if (onChange) onChange(value);
+        });
+      }
+
+      function updateModelOptions(providerValue) {
+        const provider =
+          providerValue || document.getElementById("providerSelect").value;
+        const models = PROVIDER_MODELS[provider] || [];
+        const optionsList = document.getElementById("modelOptions");
+        const hiddenInput = document.getElementById("modelSelect");
+        const label = document.getElementById("modelLabel");
+
+        optionsList.innerHTML = "";
+
+        if (models.length > 0) {
+          models.forEach((m, idx) => {
+            const li = document.createElement("li");
+            li.className = "custom-select-option";
+            if (idx === 0) li.classList.add("selected");
+            li.dataset.value = m.value;
+            li.textContent = m.label;
+            optionsList.appendChild(li);
+          });
+          hiddenInput.value = models[0].value;
+          label.textContent = models[0].label;
+        } else {
+          hiddenInput.value = "";
+          label.textContent = "";
+        }
+        updateHeaderModel();
+      }
+
+      function updateHeaderModel() {
+        const label = document.getElementById("modelLabel").textContent;
+        DOM.chatHeaderModel.textContent = label;
+      }
+
+      document.addEventListener("click", closeAllSelects);
+
+      // ========================================
+      // Send Message (Streaming)
+      // ========================================
+      function autoResizeTextarea() {
+        DOM.askInput.style.height = "auto";
+        DOM.askInput.style.height =
+          Math.min(DOM.askInput.scrollHeight, 160) + "px";
+      }
+
+      async function sendMessage() {
+        const ask = DOM.askInput.value.trim();
+        if (!ask || isLoading) return;
+
+        const session = sessions[activeSessionId];
+        if (!session) return;
+
+        isLoading = true;
+        DOM.btnSend.disabled = true;
+        DOM.askInput.value = "";
+        autoResizeTextarea();
+
+        session.history.push({ type: "ask", content: ask });
+        appendMessageToDOM("ask", ask);
+        isAutoScrollEnabled = true;
+        scrollToBottom();
+
+        if (session.history.length === 1) {
+          session.title = ask.slice(0, 30) + (ask.length > 30 ? "…" : "");
+          DOM.chatHeaderTitle.textContent = session.title;
+          renderSessionList();
+        }
+
+        saveSessions();
+        showLoadingIndicator();
+
+        try {
+          const historySlice = session.history.slice(-MAX_HISTORY_SEND);
+          const payload = {
+            provider: DOM.providerSelect.value,
+            modelName: DOM.modelSelect.value,
+            ask,
+            history: historySlice,
+          };
+
+          const response = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          removeLoadingIndicator();
+
+          const msgDiv = appendMessageToDOM("answer", "");
+          const bubble = msgDiv.querySelector(".message-bubble");
+          let answerContent = "";
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder("utf-8");
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            const chunk = decoder.decode(value, { stream: true });
+            const lines = chunk.split("\n");
+
+            for (const line of lines) {
+              if (line.startsWith("data: ")) {
+                const dataStr = line.substring(6);
+                if (dataStr === "{}" || !dataStr) continue;
+
+                try {
+                  const parsed = JSON.parse(dataStr);
+                  if (parsed.text) {
+                    answerContent += parsed.text;
+                    bubble.innerHTML = renderMarkdown(answerContent);
+                    if (isAutoScrollEnabled) scrollToBottom();
+                  } else if (parsed.error) {
+                    answerContent += `\n\n**Error:** ${parsed.error}`;
+                    bubble.innerHTML = renderMarkdown(answerContent);
+                    if (isAutoScrollEnabled) scrollToBottom();
+                  }
+                } catch (e) {
+                  console.warn("JSON parse error for SSE data chunk:", dataStr);
+                }
+              }
+            }
+          }
+
+          session.history.push({ type: "answer", content: answerContent });
+          saveSessions();
+        } catch (err) {
+          removeLoadingIndicator();
+          console.error("API 호출 실패:", err);
+          appendMessageToDOM(
+            "answer",
+            "⚠️ 응답을 받을 수 없습니다. 서버 연결을 확인해주세요.",
+          );
+        } finally {
+          isLoading = false;
+          DOM.btnSend.disabled = false;
+          DOM.askInput.focus();
+        }
+      }
+
+      // ========================================
+      // Event Listeners & Init
+      // ========================================
+      DOM.form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        sendMessage();
+      });
+
+      DOM.askInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      DOM.askInput.addEventListener("input", autoResizeTextarea);
+      DOM.btnNewChat.addEventListener("click", createNewSession);
+      DOM.btnExport.addEventListener("click", exportSession);
+
+      DOM.sidebarToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        DOM.sidebar.classList.toggle("open");
+      });
+
+      document.addEventListener("click", (e) => {
+        if (
+          DOM.sidebar.classList.contains("open") &&
+          !DOM.sidebar.contains(e.target) &&
+          !DOM.sidebarToggle.contains(e.target)
+        ) {
+          DOM.sidebar.classList.remove("open");
+        }
+      });
+
+      document.addEventListener("DOMContentLoaded", () => {
+        // Setup Custom Selects
+        setupCustomSelect(
+          "providerSelectWrapper",
+          "providerTrigger",
+          "providerLabel",
+          "providerOptions",
+          "providerSelect",
+          updateModelOptions,
+        );
+        setupCustomSelect(
+          "modelSelectWrapper",
+          "modelTrigger",
+          "modelLabel",
+          "modelOptions",
+          "modelSelect",
+          updateHeaderModel,
+        );
+
+        updateModelOptions();
+
+        sessions = loadSessions();
+        const savedId = loadActiveSessionId();
+
+        if (Object.keys(sessions).length === 0) {
+          createNewSession();
+        } else {
+          if (savedId && sessions[savedId]) {
+            activeSessionId = savedId;
+          } else {
+            activeSessionId = Object.keys(sessions).pop();
+          }
+          renderSessionList();
+          renderMessages();
+        }
+        DOM.askInput.focus();
+      });
+    </script>
+  </body>
+</html>
