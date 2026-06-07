@@ -3,12 +3,9 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "01": "nodemon 01_review.js",
-    "02": "nodemon 02_langchain.js",
-    "03": "nodemon 03_option.js",
-    "04": "nodemon 04_memory+deploy.js",
-    "start": "nodemon 04_memory+deploy.js"
+    "04": "nodemon script.js",
+    "start": "nodemon script.js",
+    "dev": "nodemon script.js"
   },
   "keywords": [],
   "author": "",
